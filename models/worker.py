@@ -14,6 +14,15 @@ class Worker(models.Model):
         help='Contacto vinculado como trabajador'
     )
     
+    user_id = fields.Many2one(
+        'res.users',
+        string='Usuario',
+        domain=[('share', '=', False)],
+        tracking=True,
+        copy=False,
+        help='Usuario de Odoo de este profesional. Sus citas (p. ej. las sesiones de psicología) '
+             'salen en su calendario.',
+    )
     name = fields.Char(string='Nombre Completo', related='partner_id.name', store=True)
     phone = fields.Char(string='Teléfono', related='partner_id.phone', store=True)
     email = fields.Char(string='Email', related='partner_id.email', store=True)
@@ -23,6 +32,7 @@ class Worker(models.Model):
             ('psicólogo', 'Psicólogo/a'),
             ('enfermero', 'Enfermero/a'),
             ('médico', 'Médico'),
+            ('psiquiatra', 'Psiquiatra'),
             ('fisioterapeuta', 'Fisioterapeuta'),
             ('terapeuta', 'Terapeuta'),
             ('cuidador', 'Cuidador/a'),
