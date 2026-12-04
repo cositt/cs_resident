@@ -42,6 +42,7 @@
 
                             <group string="Puesto de Trabajo" col="2">
                                 <field name="job_title"/>
+                                <field name="user_id" options="{'no_create': True}"/>
                                 <field name="otro_puesto" invisible="job_title != 'otro'"/>
                                 <field name="state" string="Estado del Trabajador"/>
                             </group>
@@ -88,6 +89,7 @@
                     <filter name="filter_psicologos" string="Psicólogos" domain="[('job_title', '=', 'psicólogo')]"/>
                     <filter name="filter_enfermeros" string="Enfermeros" domain="[('job_title', '=', 'enfermero')]"/>
                     <filter name="filter_medicos" string="Médicos" domain="[('job_title', '=', 'médico')]"/>
+                    <filter name="filter_psiquiatras" string="Psiquiatras" domain="[('job_title', '=', 'psiquiatra')]"/>
                 </search>
             </field>
         </record>

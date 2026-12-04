@@ -1,6 +1,6 @@
 {
     'name': 'Centro Sanitario - Residentes',
-    'version': '1.0.13',
+    'version': '1.0.14',
     'category': 'Healthcare',
     'author': 'Equilibrium',
     'license': 'LGPL-3',
