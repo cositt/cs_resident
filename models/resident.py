@@ -233,6 +233,28 @@ class Resident(models.Model):
                 })
         return residentes
 
+    def _sync_stay_with_state(self, previous_state):
+        """Discharge closes the open period; a readmission (back to active) opens a new one in the
+        room the resident still has. Pausing leaves the period as it is."""
+        Stay = self.env['cs.resident.stay']
+        today = fields.Date.context_today(self)
+        for residente in self:
+            before = previous_state.get(residente.id)
+            if before is None or before == residente.state:
+                continue
+            if residente.state in ('alta', 'baja'):
+                Stay.search([
+                    ('resident_id', '=', residente.id), ('fecha_fin', '=', False),
+                ]).write({'fecha_fin': today})
+            elif residente.state == 'activo' and before in ('alta', 'baja') and residente.room_id \
+                    and not residente.current_stay_id:
+                Stay.create({
+                    'resident_id': residente.id,
+                    'residence_id': residente.residence_id.id,
+                    'room_id': residente.room_id.id,
+                    'fecha_inicio': today,
+                })
+
     def write(self, vals):
         """Al cambiar la habitación/residencia, registra el movimiento en cs.resident.stay"""
         residentes_con_cambio = self.env['cs.resident']
@@ -241,7 +263,9 @@ class Resident(models.Model):
                 lambda r: r.room_id.id != vals.get('room_id', r.room_id.id)
                 or r.residence_id.id != vals.get('residence_id', r.residence_id.id)
             )
+        previous_state = {r.id: r.state for r in self} if 'state' in vals else {}
         result = super().write(vals)
+        self._sync_stay_with_state(previous_state)
         for residente in residentes_con_cambio:
             if residente.room_id:
                 self.env['cs.resident.stay'].create({

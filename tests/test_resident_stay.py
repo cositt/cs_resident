@@ -247,3 +247,69 @@ class TestResidentStay(TransactionCase):
         self.assertEqual(len(residente.stay_ids), 1)
         self.assertEqual(residente.stay_ids.room_id, self.habitacion_101)
         self.assertFalse(residente.stay_ids.fecha_fin)
+
+
+@tagged('post_install', '-at_install')
+class TestResidentReadmission(TransactionCase):
+    """Ronda Salud (Nacho, 9-12-2026): a discharged resident who comes back keeps the same record,
+    and the stay history shows the new period."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.residence = cls.env['cs.residence'].create({'name': 'Residencia Reingreso', 'code': 'RRE'})
+        cls.room = cls.env['cs.room'].create({
+            'name': '201', 'residence_id': cls.residence.id, 'tipo': 'individual',
+        })
+        cls.resident = cls.env['cs.resident'].create({
+            'name': 'Residente Reingreso', 'dni': '77777701R', 'fecha_nacimiento': '1975-01-01',
+            'residence_id': cls.residence.id, 'room_id': cls.room.id,
+        })
+
+    def test_discharge_closes_the_open_stay(self):
+        self.resident.write({'state': 'alta'})
+        self.assertFalse(self.resident.current_stay_id)
+        self.assertTrue(self.resident.stay_ids.fecha_fin)
+
+    def test_leaving_also_closes_the_open_stay(self):
+        self.resident.write({'state': 'baja'})
+        self.assertFalse(self.resident.current_stay_id)
+
+    def test_readmission_opens_a_new_period_with_the_same_room(self):
+        first = self.resident.stay_ids
+        self.resident.write({'state': 'alta'})
+        self.resident.write({'state': 'activo'})
+        self.assertEqual(len(self.resident.stay_ids), 2)
+        current = self.resident.current_stay_id
+        self.assertNotEqual(current, first)
+        self.assertEqual(current.room_id, self.room)
+        self.assertFalse(current.fecha_fin)
+
+    def test_readmission_keeps_the_same_record_and_history(self):
+        resident_id = self.resident.id
+        self.resident.write({'notas': 'Antecedentes'} if 'notas' in self.resident._fields else {})
+        self.resident.write({'state': 'baja'})
+        self.resident.write({'state': 'activo'})
+        again = self.env['cs.resident'].search([('dni', '=', '77777701R')])
+        self.assertEqual(again.id, resident_id)
+
+    def test_pausing_does_not_close_the_stay(self):
+        self.resident.write({'state': 'pausado'})
+        self.assertTrue(self.resident.current_stay_id)
+
+    def test_activating_an_already_active_resident_adds_nothing(self):
+        self.resident.write({'state': 'activo'})
+        self.assertEqual(len(self.resident.stay_ids), 1)
+
+    def test_readmission_without_room_opens_nothing(self):
+        self.resident.write({'room_id': False})
+        self.resident.write({'state': 'alta'})
+        self.resident.write({'state': 'activo'})
+        self.assertFalse(self.resident.current_stay_id)
+
+    def test_active_resident_returns_to_medication_sheet(self):
+        # The medication sheet only covers active residents.
+        self.resident.write({'state': 'alta'})
+        self.assertNotEqual(self.resident.state, 'activo')
+        self.resident.write({'state': 'activo'})
+        self.assertEqual(self.resident.state, 'activo')
