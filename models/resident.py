@@ -12,6 +12,9 @@ class Resident(models.Model):
     name = fields.Char(string='Nombre Completo', required=True, tracking=True)
     dni = fields.Char(string='DNI/NIF', required=True, tracking=True)
     fecha_nacimiento = fields.Date(string='Fecha de Nacimiento', required=True, tracking=True)
+    sexo = fields.Selection(
+        [('hombre', 'Hombre'), ('mujer', 'Mujer')], string='Sexo', tracking=True,
+        help='Se usa para el tratamiento («D.» / «Dña.») en los informes.')
     edad = fields.Integer(string='Edad', compute='_compute_edad', store=False)
     phone = fields.Char(string='Teléfono')
     active = fields.Boolean(string='Activo', default=True, tracking=True)
